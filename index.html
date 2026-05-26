@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>一和不的變調大冒險 🚀</title>
+    <style>
+        :root {
+            --primary-color: #ff85a2;
+            --primary-hover: #ff6b8b;
+            --bg-color: #fff5f7;
+            --correct-color: #2ecc71;
+            --wrong-color: #e74c3c;
+            --whatsapp-green: #25d366;
+            --card-bg: #ffffff;
+            --text-color: #4a4a4a;
+            /* 針對 Android 與 iOS 最佳化的無襯線圓體/黑體字型集 */
+            --font-stack: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            /* 全局禁用長按選取文字與藍色高亮，提升原生 App 般的流暢感 */
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0; padding: 0; 
+            height: 100%;
+            /* 支援現代瀏覽器的動態視窗高度，完美解決 iOS Safari 底部列遮擋問題 */
+            height: 100dvh; 
+            font-family: var(--font-stack);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+        }
+
+        /* 遊戲整體外殼 */
+        .game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100%;
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            position: relative;
+            /* 自動適應手機瀏海與底部安全區域 */
+            padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)) 20px;
+        }
+
+        /* 頂部進度與資訊 */
+        .top-bar {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .game-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #d66d85;
+            text-shadow: 1px 1px 0px white;
+        }
+        .progress-container {
+            width: 100%;
+            height: 12px;
+            background: #eee;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), #ffb3c6);
+            transition: width 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .stats-text {
+            font-size: 14px;
+            color: #b5838d;
+            font-weight: bold;
+        }
+
+        /* 遊戲舞台區（核心卡片） */
+        .stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 220px; /* 確保小螢幕手機不縮水 */
+        }
+
+        .word-card {
+            background: var(--card-bg);
+            border-radius: 30px;
+            padding: 35px 20px;
+            width: 100%;
+            box-shadow: 0 15px 35px rgba(255, 133, 162, 0.12);
+            border: 4px solid white;
+            text-align: center;
+            transition: transform 0.4s, background-color 0.3s;
+            position: relative;
+        }
+
+        .word-card.bounce-in {
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .display-word {
+            font-size: clamp(40px, 12vw, 54px); /* 響應式字型大小，防止文字溢出 */
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap; /* 小螢幕自動換行 */
+        }
+
+        /* 空缺框框 */
+        .slot {
+            display: inline-block;
+            min-width: 85px;
+            height: 60px;
+            line-height: 52px;
+            border-radius: 16px;
+            border: 3px dashed #ffb3c6;
+            background: #fff9fa;
+            color: var(--primary-color);
+            font-size: 32px;
+            font-family: 'Calibri', sans-serif;
+            vertical-align: middle;
+            transition: all 0.25s ease;
+        }
+
+        .slot.filled {
+            border-style: solid;
+            background: var(--primary-color);
+            color: white;
+            border-color: white;
+            box-shadow: 0 4px 10px rgba(255, 133, 162, 0.3);
+        }
+
+        /* 下方操作與按鈕區 */
+        .action-area {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .options-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+        }
+
+        /* 拼音晶片按鈕 */
+        .tone-chip {
+            flex: 1;
+            max-width: 110px;
+            height: 65px;
+            background: white;
+            border: 3px solid #ffe0e6;
+            border-radius: 20px;
+            font-size: 26px;
+            font-weight: bold;
+            font-family: "Calibri", sans-serif;
+            color: #d66d85;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #ffe0e6;
+            transition: all 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            outline: none;
+        }
+
+        /* 移動端點擊按壓回饋 */
+        .tone-chip:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #ffe0e6;
+            background-color: #fff9fa;
+        }
+
+        /* 答題反饋樣式 */
+        .word-card.correct-flash { background-color: #e8f8f0; border-color: var(--correct-color); }
+        .word-card.wrong-flash { background-color: #fdedec; border-color: var(--wrong-color); }
+        
+        .word-card.correct-flash .slot { background: var(--correct-color); border-color: var(--correct-color); color: white;}
+        .word-card.wrong-flash .slot { background: var(--wrong-color); border-color: var(--wrong-color); color: white;}
+
+        .feedback-text {
+            font-size: 16px;
+            font-weight: bold;
+            height: 25px;
+            margin-top: 12px;
+        }
+
+        /* 全螢幕覆蓋層（登入、結算） */
+        .screen {
+            position: fixed; 
+            inset: 0; 
+            background: var(--bg-color);
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            padding: 20px; 
+            z-index: 1000;
+        }
+
+        .box {
+            background: #fff; 
+            padding: 35px 25px; 
+            border-radius: 32px;
+            box-shadow: 0 20px 50px rgba(255, 133, 162, 0.15);
+            max-width: 360px; 
+            width: 100%; 
+            text-align: center;
+            border: 4px solid white;
+        }
+
+        input {
+            width: 100%; padding: 15px; margin: 15px 0;
+            border: 2px solid #ffe0e6; border-radius: 16px;
+            box-sizing: border-box; font-size: 16px; outline: none;
+            text-align: center;
+            -webkit-appearance: none; /* 移除 iOS 預設內陰影 */
+        }
+        input:focus {
+            border-color: var(--primary-color);
+            background-color: #fff9fa;
+        }
+
+        button.main-btn {
+            background: var(--primary-color); color: white; border: none;
+            padding: 16px; border-radius: 50px; cursor: pointer;
+            font-size: 18px; font-weight: bold;
+            box-shadow: 0 6px 0 #d66d85; transition: 0.1s;
+            width: 100%;
+            outline: none;
+        }
+        button.main-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #d66d85; }
+
+        .whatsapp-btn { background: var(--whatsapp-green) !important; box-shadow: 0 6px 0 #128c7e !important; color: white; font-weight: bold;}
+    </style>
+</head>
+<body>
+
+<div id="start-screen" class="screen">
+    <div class="box">
+        <h2 style="color: var(--primary-color); margin-top: 0; font-size: 26px;">🚀 變調大冒險</h2>
+        <p style="font-size: 15px; color: #b5838d; line-height: 1.6;">歡迎挑戰「一」與「不」的變調特訓！請點擊正確的讀音拼音填補空缺。</p>
+        <input type="text" id="player-name" placeholder="請輸入您的名字或學號" maxlength="15">
+        <button class="main-btn" onclick="startGame()">開始闖關 Let's Go!</button>
+        <div style="font-size: 11px; color: #ccc; margin-top: 30px;">
+            普通話培訓測試中心 關心您的學習
+        </div>
+    </div>
+</div>
+
+<div class="game-wrapper">
+    <div class="top-bar">
+        <div class="game-title">🎯 一 & 不 的變調挑戰</div>
+        <div class="progress-container">
+            <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div id="stats-text" class="stats-text">進度：0 / 0</div>
+    </div>
+
+    <div class="stage">
+        <div id="word-card" class="word-card">
+            <div class="display-word" id="card-content">
+                </div>
+            <div id="feedback-text" class="feedback-text"></div>
+        </div>
+    </div>
+
+    <div class="action-area">
+        <div class="options-container" id="options-box">
+            </div>
+    </div>
+</div>
+
+<div id="end-screen" class="screen" style="display: none;">
+    <div class="box">
+        <h2 style="color: var(--primary-color); font-size: 30px; margin-top:0;">🎊 挑戰成功！</h2>
+        <div id="result-stats" style="font-size: 16px; margin: 20px 0; line-height: 2; text-align: left; background: #fff5f7; padding: 15px; border-radius: 20px;"></div>
+        <button class="main-btn whatsapp-btn" onclick="shareResults()">✅ 傳送打卡訊息到 WhatsApp</button>
+        <button class="main-btn" style="background:#aaa; box-shadow:0 6px 0 #888; margin-top:15px;" onclick="location.reload()">再玩一次</button>
+    </div>
+</div>
+
+<audio id="snd-success" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3" preload="auto"></audio>
+<audio id="snd-fail" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3" preload="auto"></audio>
+
+<script>
+    // 數據庫（已排除非變調詞彙）
+    const gameDataset = [
+        { word: "一定", key: "一", ans: "yí", pinyin: "yí dìng" },
+        { word: "一度", key: "一", ans: "yí", pinyin: "yí dù" },
+        { word: "一面", key: "一", ans: "yí", pinyin: "yí miàn" },
+        { word: "一旁", key: "一", ans: "yì", pinyin: "yì páng" },
+        { word: "一般", key: "一", ans: "yì", pinyin: "yì bān" },
+        { word: "一時", key: "一", ans: "yì", pinyin: "yì shí" },
+        { word: "一致", key: "一", ans: "yí", pinyin: "yí zhì" },
+        { word: "一直", key: "一", ans: "yì", pinyin: "yì zhí" },
+        { word: "一律", key: "一", ans: "yí", pinyin: "yí lǜ" },
+        { word: "不宜", key: "不", ans: "bù", pinyin: "bù yí" },
+        { word: "不幸", key: "不", ans: "bú", pinyin: "bú xìng" },
+        { word: "不容", key: "不", ans: "bù", pinyin: "bù róng" },
+        { word: "不時", key: "不", ans: "bù", pinyin: "bù shí" },
+        { word: "不惜", key: "不", ans: "bù", pinyin: "bù xī" },
+        { word: "不便", key: "不", ans: "bú", pinyin: "bú biàn" },
+        { word: "不堪", key: "不", ans: "bù", pinyin: "bù kān" },
+        { word: "不許", key: "不", ans: "bù", pinyin: "bù xǔ" },
+        { word: "不料", key: "不", ans: "bú", pinyin: "bú liào" },
+        { word: "不曾", key: "不", ans: "bù", pinyin: "bù céng" },
+        { word: "不然", key: "不", ans: "bù", pinyin: "bù rán" },
+        { word: "不服", key: "不", ans: "bù", pinyin: "bù fú" },
+        { word: "不要", key: "不", ans: "bú", pinyin: "bú yào" },
+        { word: "不等", key: "不", ans: "bù", pinyin: "bù děng" },
+        { word: "不怕", key: "不", ans: "bú", pinyin: "bú pà" }
+    ];
+
+    let shufflePool = [];
+    let currentIndex = 0;
+    let score = 0;
+    let playerName = "";
+    let isResponding = false;
+
+    function startGame() {
+        const nameInput = document.getElementById('player-name').value.trim();
+        playerName = nameInput || "神秘挑戰者";
+        
+        shufflePool = [...gameDataset].sort(() => Math.random() - 0.5);
+        currentIndex = 0;
+        score = 0;
+
+        document.getElementById('start-screen').style.display = 'none';
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        isResponding = false;
+        const card = document.getElementById('word-card');
+        const feedback = document.getElementById('feedback-text');
+        
+        card.className = "word-card bounce-in";
+        feedback.innerText = "";
+
+        const currentData = shufflePool[currentIndex];
+        
+        document.getElementById('stats-text').innerText = `題目：${currentIndex + 1} / ${shufflePool.length}`;
+        document.getElementById('progress-fill').style.width = `${((currentIndex) / shufflePool.length) * 100}%`;
+
+        const rawWord = currentData.word;
+        const targetChar = currentData.key;
+        const restOfWord = rawWord.replace(targetChar, "");
+        
+        const cardContent = document.getElementById('card-content');
+        if (rawWord.startsWith(targetChar)) {
+            cardContent.innerHTML = `<span class="slot" id="target-slot">?</span><span>${restOfWord}</span>`;
+        } else {
+            cardContent.innerHTML = `<span>${restOfWord}</span><span class="slot" id="target-slot">?</span>`;
+        }
+
+        const optionsBox = document.getElementById('options-box');
+        optionsBox.innerHTML = "";
+        
+        const optionGroup = (targetChar === "一") ? ["yī", "yí", "yì"] : ["bú", "bù"];
+        
+        optionGroup.forEach(tone => {
+            const btn = document.createElement('button');
+            btn.className = 'tone-chip';
+            btn.innerText = tone;
+            btn.onclick = () => makeChoice(tone);
+            optionsBox.appendChild(btn);
+        });
+    }
+
+    function makeChoice(selectedTone) {
+        if (isResponding) return;
+        isResponding = true;
+
+        const currentData = shufflePool[currentIndex];
+        const card = document.getElementById('word-card');
+        const slot = document.getElementById('target-slot');
+        const feedback = document.getElementById('feedback-text');
+
+        slot.innerText = selectedTone;
+        slot.classList.add('filled');
+
+        if (selectedTone === currentData.ans) {
+            score++;
+            card.classList.add('correct-flash');
+            feedback.style.color = "var(--correct-color)";
+            feedback.innerText = `太強了！✨ 正確讀音：${currentData.pinyin}`;
+            document.getElementById('snd-success').play().catch(()=>{});
+        } else {
+            card.classList.add('wrong-flash');
+            feedback.style.color = "var(--wrong-color)";
+            feedback.innerText = `再接再厲！💪 應讀作：${currentData.pinyin}`;
+            document.getElementById('snd-fail').play().catch(()=>{});
+        }
+
+        setTimeout(() => {
+            currentIndex++;
+            if (currentIndex < shufflePool.length) {
+                loadQuestion();
+            } else {
+                showFinalResults();
+            }
+        }, 2000);
+    }
+
+    function showFinalResults() {
+        document.getElementById('progress-fill').style.width = "100%";
+        document.getElementById('end-screen').style.display = 'flex';
+        
+        const accuracy = Math.round((score / shufflePool.length) * 100);
+        let evaluation = "表現優異！語感極佳！👑";
+        if (accuracy < 80) evaluation = "大有進步空間，再練習一次吧！👍";
+        if (accuracy < 60) evaluation = "要多多注意一和不的變調規律喔！📖";
+
+        document.getElementById('result-stats').innerHTML = `
+            👤 <b>挑戰玩家</b>：${playerName}<br>
+            🎯 <b>答對題數</b>：${score} / ${shufflePool.length}<br>
+            📈 <b>最終勝率</b>：${accuracy}%<br>
+            📝 <b>導師評語</b>：${evaluation}
+        `;
+    }
+
+    function shareResults() {
+        const accuracy = Math.round((score / shufflePool.length) * 100);
+        const now = new Date();
+        const dateString = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+        
+        const message = `【一和不的變調大冒險 - 戰績打卡】\n\n👤 玩家：${playerName}\n📅 日期：${dateString}\n🎯 成績：${score}/${shufflePool.length} 題正確 (${accuracy}%)\n⚡ 狀態：已成功收服所有變調字！`;
+        
+        navigator.clipboard.writeText(message).then(() => {
+            alert("成績報告已成功複製到剪貼簿！即將開啟 WhatsApp 傳送...");
+            window.location.href = `whatsapp://send?text=${encodeURIComponent(message)}`;
+        }).catch(() => {
+            window.location.href = `whatsapp://send?text=${encodeURIComponent(message)}`;
+        });
+    }
+</script>
+
+</body>
+</html>
